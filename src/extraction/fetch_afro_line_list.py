@@ -72,7 +72,7 @@ SECRETS_ENV_EXAMPLE_PATH = CONFIG_DIR / "secrets.env.example"
 
 DEFAULT_SHARE_URL = (
     "https://worldhealthorg.sharepoint.com/:x:/r/sites/AF-pep/GISWORKSPACE/"
-    "_layouts/15/Doc.aspx?sourcedoc=%7BE89A19B2-233D-4E86-872F-DC8DC2A74F01%7D"
+    "_layouts/15/Doc.aspx?sourcedoc=%7B626789CB-8A53-4F56-9D4E-C09379FE3174%7D"
     "&file=AllPolioviruses_20250106.xlsx&action=default&mobileredirect=true"
 )
 DEFAULT_OUTPUT_NAME = "afro_line_list.xlsx"
