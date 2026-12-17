@@ -19,6 +19,10 @@ What it does
   gives, for each of those synonyms, the countries whose MDB uses that name, e.g.
   'Typedecas (CHA); ...'.  Anything already typed in column B
   by the owner (for example 'Airesante' on NearestHealthfacility) is kept.
+* A sheet 'data_dictionary' is built for the master list: label, options, data type and category
+  taken from the working sheet (comment or category as typed there), the countries that report the master name itself, the synonyms
+  of column B, and a status ('Documented' or 'To describe' when the working sheet has no
+  description).
 * A new sheet 'Synonym review' lists every country-specific name with its countries, its
   matched master variable, the confidence and a note, plus the names with no match.
 
@@ -38,7 +42,7 @@ from openpyxl.utils import get_column_letter
 
 HERE = Path(__file__).resolve().parent
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "AFP_Countries_Variables.xlsx"
-DST = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "AFP_Countries_Variables_with_synonyms.xlsx"
+DST = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "AFP_Countries_Variables_with_synonyms_v3.xlsx"
 
 HEADER = "Synonym_through_countries"
 HEADER_C = "Countries_reporting_synonym"
@@ -200,6 +204,8 @@ def main():
             "countries": [h for i, h in ctry_cols if row[i] == 1],
             "comment": row[comment_col],
             "desc": row[desc_col],
+            "options": row[hdr.index("Options")],
+            "dtype": row[hdr.index("Datatype")],
         }
 
     master = [r[0].value for r in final.iter_rows(min_row=2, max_col=1) if r[0].value]
@@ -257,6 +263,39 @@ def main():
         ccell = final.cell(r, 3)
         ccell.value = "; ".join(parts) if parts else None
         ccell.alignment = Alignment(wrap_text=True, vertical="top")
+
+
+    # ---- data dictionary of the master list ---------------------------------------------------
+    if "data_dictionary" in wb.sheetnames:
+        del wb["data_dictionary"]
+    dd = wb.create_sheet("data_dictionary", index=wb.sheetnames.index("Final Table") + 1)
+    dd.append(["Master_variable", "Description", "Options", "Data_type", "Comment_or_category",
+               "Countries_using_master_name (n)", "Countries_using_master_name",
+               "Synonym_through_countries", "Status"])
+    final_b = {final.cell(r, 1).value: final.cell(r, 2).value for r in range(2, final.max_row + 1)}
+    for mv in master:
+        i = info[mv]
+        desc, opts, comment = i["desc"], i["options"], i["comment"]
+        category = comment if comment and str(comment).strip().lower() != "ignore" else None
+        if desc:
+            status = "Documented"
+        elif comment and str(comment).strip().lower() == "ignore":
+            status = "Marked Ignore in the working sheet"
+        else:
+            status = "To describe"
+        dd.append([mv, desc, opts, i["dtype"], category, len(i["countries"]),
+                   ", ".join(i["countries"]), final_b.get(mv), status])
+    for c in dd[1]:
+        c.font = Font(bold=True)
+        c.fill = PatternFill("solid", fgColor="FFFF00")
+        c.alignment = Alignment(wrap_text=True, vertical="top")
+    for col, w in zip("ABCDEFGHI", (30, 42, 32, 12, 22, 14, 60, 60, 30)):
+        dd.column_dimensions[col].width = w
+    for row in dd.iter_rows(min_row=2):
+        for c in row:
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+    dd.freeze_panes = "B2"
+    dd.auto_filter.ref = dd.dimensions
 
     # ---- review sheet -----------------------------------------------------------------
     if "Synonym review" in wb.sheetnames:
